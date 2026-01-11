@@ -52,11 +52,35 @@
     "experiments": {
       "typedRoutes": true
     },
+    "updates": {
+      "url": "https://u.expo.dev/48374537-e0e1-4dec-a43c-b81621a9fa75",
+      "fallbackToCacheTimeout": 0,
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "extra": {
       "router": {},
       "eas": {
         "projectId": "48374537-e0e1-4dec-a43c-b81621a9fa75"
-      }
+      },
+      "sentryDsn": "SENTRY_DSN_PLACEHOLDER"
+    },
+    "hooks": {
+      "postPublish": [
+        {
+          "file": "sentry-expo/upload-sourcemaps",
+          "config": {
+            "organization": "itiraf-et",
+            "project": "itiraf-mobile"
+          }
+        }
+      ]
     },
     "owner": "atesburda"
   }
