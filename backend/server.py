@@ -304,7 +304,7 @@ async def create_confession(confession: ConfessionCreate, request: Request):
             "text": confession.text,
             "created_at": datetime.utcnow(),
             "region": region,
-            "university_id": confession.university_id,
+            "university_id": confession.university_id or "",
             "pseudonym": profile["pseudonym"],
             "avatar": profile["avatar"],
             "votes": {"shocked": 0, "laugh": 0, "heart": 0, "shush": 0, "sad": 0},
