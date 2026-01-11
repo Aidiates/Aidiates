@@ -126,10 +126,27 @@ export default function FeedScreen() {
     setSelectedUniversity(uni);
     setActiveFilter('university');
     setUniModalVisible(false);
+    setSearchQuery('');
     setSkip(0);
     setHasMore(true);
     setLoading(true);
   };
+
+  // Fuzzy search logic
+  const getFilteredUniversities = () => {
+    if (!searchQuery.trim()) return universities;
+    
+    const fuse = new Fuse(universities, {
+      keys: ['name', 'name_en', 'city'],
+      threshold: 0.4,
+      distance: 100,
+    });
+    
+    const results = fuse.search(searchQuery);
+    return results.map(result => result.item);
+  };
+
+  const filteredUniversities = getFilteredUniversities();
 
   const renderFooter = () => {
     if (!loadingMore) return null;
