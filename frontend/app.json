@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Confessly",
-    "slug": "confessly",
+    "name": "İtiraf Et",
+    "slug": "itiraf",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "confessly",
+    "scheme": "itiraf",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
@@ -18,7 +18,7 @@
       "bundleIdentifier": "com.confessly.app",
       "buildNumber": "1",
       "infoPlist": {
-        "CFBundleDisplayName": "Confessly",
+        "CFBundleDisplayName": "İtiraf Et",
         "CFBundleShortVersionString": "1.0.0"
       }
     },
@@ -54,7 +54,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "confessly-prod"
+        "projectId": "itiraf-prod"
       }
     }
   }
