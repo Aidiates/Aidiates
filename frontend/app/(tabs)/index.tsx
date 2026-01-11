@@ -14,6 +14,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { confessionService } from '../../services/api';
 import ConfessionCard from '../../components/ConfessionCard';
+import ConfessionDetailModal from '../../components/ConfessionDetailModal';
 
 type FeedFilter = 'university' | 'turkey' | 'global';
 
@@ -27,6 +28,8 @@ export default function FeedScreen() {
   const [skip, setSkip] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [activeFilter, setActiveFilter] = useState<FeedFilter>('university');
+  const [selectedConfession, setSelectedConfession] = useState(null);
+  const [modalVisible, setModalVisible] = useState(false);
 
   const loadConfessions = async (refresh = false) => {
     try {
