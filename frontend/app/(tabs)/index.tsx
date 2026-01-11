@@ -8,9 +8,11 @@ import {
   TouchableOpacity,
   Modal,
   FlatList,
+  TextInput,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
+import Fuse from 'fuse.js';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { confessionService } from '../../services/api';
