@@ -37,6 +37,49 @@ logger = logging.getLogger(__name__)
 # In-memory rate limiting storage (device_id -> list of timestamps)
 rate_limit_storage = {}
 
+# In-memory device profiles storage (device_id -> {pseudonym, avatar, university_id})
+device_profiles = {}
+
+# Turkish Universities Data
+TURKISH_UNIVERSITIES = [
+    {"id": "bogazici", "name": "Boğaziçi Üniversitesi", "name_en": "Bogazici University", "city": "Istanbul"},
+    {"id": "metu", "name": "Orta Doğu Teknik Üniversitesi", "name_en": "Middle East Technical University", "city": "Ankara"},
+    {"id": "itu", "name": "İstanbul Teknik Üniversitesi", "name_en": "Istanbul Technical University", "city": "Istanbul"},
+    {"id": "hacettepe", "name": "Hacettepe Üniversitesi", "name_en": "Hacettepe University", "city": "Ankara"},
+    {"id": "ankara", "name": "Ankara Üniversitesi", "name_en": "Ankara University", "city": "Ankara"},
+    {"id": "istanbul", "name": "İstanbul Üniversitesi", "name_en": "Istanbul University", "city": "Istanbul"},
+    {"id": "ege", "name": "Ege Üniversitesi", "name_en": "Ege University", "city": "Izmir"},
+    {"id": "gazi", "name": "Gazi Üniversitesi", "name_en": "Gazi University", "city": "Ankara"},
+    {"id": "marmara", "name": "Marmara Üniversitesi", "name_en": "Marmara University", "city": "Istanbul"},
+    {"id": "sabanci", "name": "Sabancı Üniversitesi", "name_en": "Sabanci University", "city": "Istanbul"},
+    {"id": "koc", "name": "Koç Üniversitesi", "name_en": "Koc University", "city": "Istanbul"},
+    {"id": "bilkent", "name": "Bilkent Üniversitesi", "name_en": "Bilkent University", "city": "Ankara"},
+    {"id": "yildiz", "name": "Yıldız Teknik Üniversitesi", "name_en": "Yildiz Technical University", "city": "Istanbul"},
+    {"id": "dokuz-eylul", "name": "Dokuz Eylül Üniversitesi", "name_en": "Dokuz Eylul University", "city": "Izmir"},
+    {"id": "ataturk", "name": "Atatürk Üniversitesi", "name_en": "Ataturk University", "city": "Erzurum"},
+]
+
+# Pseudonym components (Turkish-friendly)
+ADJECTIVES_TR = [
+    "Gizemli", "Sessiz", "Cesur", "Sakin", "Hızlı", "Akıllı", "Şanslı", "Neşeli",
+    "Sıcak", "Soğuk", "Parlak", "Karanlık", "Güçlü", "Zarif", "Serbest", "Gizli"
+]
+ADJECTIVES_EN = [
+    "Mystery", "Silent", "Brave", "Calm", "Swift", "Smart", "Lucky", "Happy",
+    "Warm", "Cool", "Bright", "Dark", "Strong", "Elegant", "Free", "Secret"
+]
+NOUNS = [
+    "Panda", "Phoenix", "Dragon", "Tiger", "Owl", "Fox", "Wolf", "Eagle",
+    "Dolphin", "Lion", "Bear", "Hawk", "Raven", "Falcon", "Lynx", "Jaguar"
+]
+
+# Avatar emojis
+AVATAR_EMOJIS = [
+    "🐼", "🦊", "🐺", "🦁", "🐯", "🐨", "🐻", "🦉", "🦅", "🐧",
+    "🦋", "🐝", "🐞", "🦄", "🐉", "🦖", "🌸", "🌺", "🌻", "🌹",
+    "⭐", "💫", "✨", "🌙", "☀️", "🌈", "🔥", "💎", "👑", "🎭"
+]
+
 # Helper function to convert ObjectId to string
 def confession_helper(confession) -> dict:
     return {
