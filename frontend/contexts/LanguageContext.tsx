@@ -12,22 +12,17 @@ interface Translations {
 }
 
 const translations: Translations = {
-  appName: { en: 'Confessly', tr: 'Confessly' },
+  appName: { en: 'Confess', tr: 'İtiraf Et' },
   feed: { en: 'Feed', tr: 'Akış' },
   confess: { en: 'Confess', tr: 'İtiraf Et' },
   report: { en: 'Report', tr: 'Şikayet' },
   
-  // Onboarding
-  selectUniversity: { en: 'Select Your University', tr: 'Üniversiteni Seç' },
-  universitySubtitle: { en: 'Choose your university to connect with your community', tr: 'Topluluğunla bağlantı kurmak için üniversiteni seç' },
-  searchUniversity: { en: 'Search university...', tr: 'Üniversite ara...' },
-  noUniversitiesFound: { en: 'No universities found', tr: 'Üniversite bulunamadı' },
-  creatingProfile: { en: 'Creating your profile...', tr: 'Profilin oluşturuluyor...' },
-  
   // Feed filters
-  university: { en: 'University', tr: 'Üniversite' },
   turkey: { en: 'Turkey', tr: 'Türkiye' },
   global: { en: 'Global', tr: 'Global' },
+  universities: { en: 'Universities', tr: 'Üniversiteler' },
+  selectUniversity: { en: 'Select University', tr: 'Üniversite Seç' },
+  allUniversities: { en: 'All Universities', tr: 'Tüm Üniversiteler' },
   
   // Confession
   shareConfession: { en: 'Share Your Confession', tr: 'İtirafını Paylaş' },
@@ -36,6 +31,8 @@ const translations: Translations = {
   postConfession: { en: 'Post Confession', tr: 'İtirafı Paylaş' },
   posting: { en: 'Posting...', tr: 'Paylaşılıyor...' },
   confessionInfo: { en: 'Your confession is completely anonymous. No one will know it\'s you.', tr: 'İtirafın tamamen anonimdir. Kimse senin olduğunu bilemez.' },
+  selectUniversityOptional: { en: 'Select University (Optional)', tr: 'Üniversite Seç (Opsiyonel)' },
+  skipUniversity: { en: 'Skip', tr: 'Geç' },
   
   // Report
   reportConfession: { en: 'Report a Confession', tr: 'İtiraf Şikayet Et' },
@@ -85,7 +82,7 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>('tr');
 
   useEffect(() => {
     loadLanguage();
@@ -93,12 +90,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const loadLanguage = async () => {
     try {
-      // Try to load saved language
       const saved = await AsyncStorage.getItem('language');
       if (saved) {
         setLanguageState(saved as Language);
       } else {
-        // Auto-detect from device
         const deviceLanguage = getDeviceLanguage();
         setLanguageState(deviceLanguage);
       }
@@ -108,16 +103,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   };
 
   const getDeviceLanguage = (): Language => {
-    let locale = 'en';
+    let locale = 'tr';
     
     if (Platform.OS === 'ios') {
       locale = NativeModules.SettingsManager?.settings?.AppleLocale ||
-               NativeModules.SettingsManager?.settings?.AppleLanguages?.[0] || 'en';
+               NativeModules.SettingsManager?.settings?.AppleLanguages?.[0] || 'tr';
     } else if (Platform.OS === 'android') {
-      locale = NativeModules.I18nManager?.localeIdentifier || 'en';
+      locale = NativeModules.I18nManager?.localeIdentifier || 'tr';
     }
 
-    // Extract language code (e.g., 'tr_TR' -> 'tr')
     const langCode = locale.split('_')[0].toLowerCase();
     return langCode === 'tr' ? 'tr' : 'en';
   };
