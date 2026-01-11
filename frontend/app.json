@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.confessly.app",
+      "bundleIdentifier": "com.itirafet.mobile",
       "buildNumber": "1",
       "infoPlist": {
         "CFBundleDisplayName": "İtiraf Et",
@@ -23,7 +23,7 @@
       }
     },
     "android": {
-      "package": "com.confessly.app",
+      "package": "com.itirafet.mobile",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
