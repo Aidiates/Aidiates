@@ -6,7 +6,8 @@ import {
   RefreshControl,
   ActivityIndicator,
   TouchableOpacity,
-  ScrollView,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,7 +17,7 @@ import { confessionService } from '../../services/api';
 import ConfessionCard from '../../components/ConfessionCard';
 import ConfessionDetailModal from '../../components/ConfessionDetailModal';
 
-type FeedFilter = 'university' | 'turkey' | 'global';
+type FeedFilter = 'turkey' | 'global' | 'university';
 
 export default function FeedScreen() {
   const { t, language, toggleLanguage } = useLanguage();
@@ -27,18 +28,35 @@ export default function FeedScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [skip, setSkip] = useState(0);
   const [hasMore, setHasMore] = useState(true);
-  const [activeFilter, setActiveFilter] = useState<FeedFilter>('university');
+  const [activeFilter, setActiveFilter] = useState<FeedFilter>('turkey');
   const [selectedConfession, setSelectedConfession] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const [uniModalVisible, setUniModalVisible] = useState(false);
+  const [universities, setUniversities] = useState([]);
+  const [selectedUniversity, setSelectedUniversity] = useState(null);
+
+  useEffect(() => {
+    loadUniversities();
+  }, []);
+
+  const loadUniversities = async () => {
+    try {
+      const data = await confessionService.getUniversities();
+      setUniversities(data);
+    } catch (error) {
+      console.error('Error loading universities:', error);
+    }
+  };
 
   const loadConfessions = async (refresh = false) => {
     try {
       const newSkip = refresh ? 0 : skip;
+      const universityId = activeFilter === 'university' ? selectedUniversity?.id : undefined;
       const data = await confessionService.getConfessions(
         newSkip,
         20,
         activeFilter,
-        profile?.university_id
+        universityId
       );
       
       if (refresh) {
@@ -59,14 +77,14 @@ export default function FeedScreen() {
 
   useEffect(() => {
     loadConfessions(true).finally(() => setLoading(false));
-  }, [activeFilter]);
+  }, [activeFilter, selectedUniversity]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setHasMore(true);
     await loadConfessions(true);
     setRefreshing(false);
-  }, [activeFilter]);
+  }, [activeFilter, selectedUniversity]);
 
   const loadMore = useCallback(async () => {
     if (!loadingMore && hasMore) {
@@ -74,7 +92,7 @@ export default function FeedScreen() {
       await loadConfessions(false);
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, skip, activeFilter]);
+  }, [loadingMore, hasMore, skip, activeFilter, selectedUniversity]);
 
   const handleReaction = async (confessionId: string, emoji: string) => {
     try {
@@ -88,12 +106,26 @@ export default function FeedScreen() {
   };
 
   const handleFilterChange = (filter: FeedFilter) => {
-    if (filter !== activeFilter) {
-      setActiveFilter(filter);
-      setSkip(0);
-      setHasMore(true);
-      setLoading(true);
+    if (filter === 'university') {
+      setUniModalVisible(true);
+    } else {
+      if (filter !== activeFilter) {
+        setActiveFilter(filter);
+        setSelectedUniversity(null);
+        setSkip(0);
+        setHasMore(true);
+        setLoading(true);
+      }
     }
+  };
+
+  const handleUniversitySelect = (uni) => {
+    setSelectedUniversity(uni);
+    setActiveFilter('university');
+    setUniModalVisible(false);
+    setSkip(0);
+    setHasMore(true);
+    setLoading(true);
   };
 
   const renderFooter = () => {
@@ -125,54 +157,49 @@ export default function FeedScreen() {
         </View>
 
         {/* Filter Tabs */}
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterContainer}
-          contentContainerStyle={styles.filterContent}
-        >
+        <View style={styles.filterContainer}>
           <TouchableOpacity
-            style={[styles.filterTab, activeFilter === 'university' && styles.filterTabActive]}
-            onPress={() => handleFilterChange('university')}
-          >
-            <Ionicons 
-              name="school" 
-              size={18} 
-              color={activeFilter === 'university' ? '#FF6B9D' : '#999'} 
-            />
-            <Text style={[styles.filterText, activeFilter === 'university' && styles.filterTextActive]}>
-              {t('university')}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.filterTab, activeFilter === 'turkey' && styles.filterTabActive]}
+            style={[styles.filterTab, (activeFilter === 'turkey' && !selectedUniversity) && styles.filterTabActive]}
             onPress={() => handleFilterChange('turkey')}
           >
             <Ionicons 
               name="flag" 
               size={18} 
-              color={activeFilter === 'turkey' ? '#FF6B9D' : '#999'} 
+              color={(activeFilter === 'turkey' && !selectedUniversity) ? '#FF6B9D' : '#999'} 
             />
-            <Text style={[styles.filterText, activeFilter === 'turkey' && styles.filterTextActive]}>
+            <Text style={[styles.filterText, (activeFilter === 'turkey' && !selectedUniversity) && styles.filterTextActive]}>
               {t('turkey')}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.filterTab, activeFilter === 'global' && styles.filterTabActive]}
+            style={[styles.filterTab, (activeFilter === 'global' && !selectedUniversity) && styles.filterTabActive]}
             onPress={() => handleFilterChange('global')}
           >
             <Ionicons 
               name="earth" 
               size={18} 
-              color={activeFilter === 'global' ? '#FF6B9D' : '#999'} 
+              color={(activeFilter === 'global' && !selectedUniversity) ? '#FF6B9D' : '#999'} 
             />
-            <Text style={[styles.filterText, activeFilter === 'global' && styles.filterTextActive]}>
+            <Text style={[styles.filterText, (activeFilter === 'global' && !selectedUniversity) && styles.filterTextActive]}>
               {t('global')}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+
+          <TouchableOpacity
+            style={[styles.filterTab, selectedUniversity && styles.filterTabActive]}
+            onPress={() => handleFilterChange('university')}
+          >
+            <Ionicons 
+              name="school" 
+              size={18} 
+              color={selectedUniversity ? '#FF6B9D' : '#999'} 
+            />
+            <Text style={[styles.filterText, selectedUniversity && styles.filterTextActive]}>
+              {selectedUniversity ? (language === 'tr' ? selectedUniversity.name.split(' ')[0] : selectedUniversity.name_en.split(' ')[0]) : t('universities')}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Feed */}
@@ -186,6 +213,8 @@ export default function FeedScreen() {
               setSelectedConfession(item);
               setModalVisible(true);
             }}
+            universities={universities}
+            language={language}
           />
         )}
         keyExtractor={item => item.id}
@@ -214,7 +243,43 @@ export default function FeedScreen() {
         confession={selectedConfession}
         onClose={() => setModalVisible(false)}
         onReaction={handleReaction}
+        universities={universities}
+        language={language}
       />
+
+      {/* University Selection Modal */}
+      <Modal
+        visible={uniModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setUniModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t('selectUniversity')}</Text>
+              <TouchableOpacity onPress={() => setUniModalVisible(false)}>
+                <Ionicons name="close" size={28} color="#fff" />
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              data={universities}
+              keyExtractor={item => item.id}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.uniItem}
+                  onPress={() => handleUniversitySelect(item)}
+                >
+                  <Text style={styles.uniName}>
+                    {language === 'tr' ? item.name : item.name_en}
+                  </Text>
+                  <Text style={styles.uniCity}>{item.city}</Text>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -252,10 +317,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   filterContainer: {
-    paddingBottom: 16,
-  },
-  filterContent: {
+    flexDirection: 'row',
     paddingHorizontal: 16,
+    paddingBottom: 16,
     gap: 8,
   },
   filterTab: {
@@ -266,7 +330,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: '#2a2a2a',
     borderRadius: 20,
-    marginRight: 8,
+    flex: 1,
+    justifyContent: 'center',
   },
   filterTabActive: {
     backgroundColor: 'rgba(255, 107, 157, 0.2)',
@@ -299,5 +364,46 @@ const styles = StyleSheet.create({
     color: '#666',
     fontSize: 16,
     marginTop: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#1a1a1a',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 20,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  uniItem: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+  },
+  uniName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+    marginBottom: 4,
+  },
+  uniCity: {
+    fontSize: 14,
+    color: '#999',
   },
 });

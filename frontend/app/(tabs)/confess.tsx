@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -17,12 +19,28 @@ import { confessionService } from '../../services/api';
 import { useRouter } from 'expo-router';
 
 export default function ConfessScreen() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { profile } = useProfile();
   const router = useRouter();
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
+  const [universities, setUniversities] = useState([]);
+  const [selectedUniversity, setSelectedUniversity] = useState(null);
+  const [uniModalVisible, setUniModalVisible] = useState(false);
   const maxLength = 500;
+
+  useEffect(() => {
+    loadUniversities();
+  }, []);
+
+  const loadUniversities = async () => {
+    try {
+      const data = await confessionService.getUniversities();
+      setUniversities(data);
+    } catch (error) {
+      console.error('Error loading universities:', error);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!text.trim()) {
@@ -30,19 +48,13 @@ export default function ConfessScreen() {
       return;
     }
 
-    if (!profile?.university_id) {
-      Alert.alert(t('error'), 'Profile not found. Please restart the app.');
-      return;
-    }
-
     setLoading(true);
     try {
       const result = await confessionService.createConfession(
         text.trim(),
-        profile.university_id
+        selectedUniversity?.id
       );
       
-      // Show rate limit warning if exists
       if (result.rate_limit?.warning) {
         Alert.alert(t('notice'), result.rate_limit.warning);
       } else {
@@ -50,6 +62,7 @@ export default function ConfessScreen() {
       }
       
       setText('');
+      setSelectedUniversity(null);
       router.push('/(tabs)');
     } catch (error) {
       console.error('Error submitting confession:', error);
@@ -66,15 +79,15 @@ export default function ConfessScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Ionicons name="chatbubble-ellipses" size={48} color="#FF6B9D" />\n          <Text style={styles.title}>{t('shareConfession')}</Text>
+          <Ionicons name="chatbubble-ellipses" size={48} color="#FF6B9D" />
+          <Text style={styles.title}>{t('shareConfession')}</Text>
           <Text style={styles.subtitle}>{t('anonymous')}</Text>
           
-          {/* Show user's pseudonym & avatar */}
           {profile && (
             <View style={styles.profileBadge}>
               <Text style={styles.profileAvatar}>{profile.avatar}</Text>
               <Text style={styles.profileText}>
-                Posting as <Text style={styles.profileName}>{profile.pseudonym}</Text>
+                {language === 'tr' ? 'Şu şekilde paylaşılacak' : 'Posting as'} <Text style={styles.profileName}>{profile.pseudonym}</Text>
               </Text>
             </View>
           )}
@@ -96,6 +109,31 @@ export default function ConfessScreen() {
           </Text>
         </View>
 
+        {/* University Selection (Optional) */}
+        <TouchableOpacity
+          style={styles.universitySelector}
+          onPress={() => setUniModalVisible(true)}
+        >
+          <Ionicons name="school" size={20} color="#FF6B9D" />
+          <Text style={styles.universitySelectorText}>
+            {selectedUniversity 
+              ? (language === 'tr' ? selectedUniversity.name : selectedUniversity.name_en)
+              : t('selectUniversityOptional')
+            }
+          </Text>
+          {selectedUniversity && (
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation();
+                setSelectedUniversity(null);
+              }}
+              style={styles.clearButton}
+            >
+              <Ionicons name="close-circle" size={20} color="#666" />
+            </TouchableOpacity>
+          )}
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={[styles.submitButton, loading && styles.submitButtonDisabled]}
           onPress={handleSubmit}
@@ -116,6 +154,52 @@ export default function ConfessScreen() {
           <Text style={styles.infoText}>{t('confessionInfo')}</Text>
         </View>
       </ScrollView>
+
+      {/* University Selection Modal */}
+      <Modal
+        visible={uniModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setUniModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{t('selectUniversity')}</Text>
+              <TouchableOpacity onPress={() => setUniModalVisible(false)}>
+                <Ionicons name="close" size={28} color="#fff" />
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={styles.skipButton}
+              onPress={() => {
+                setSelectedUniversity(null);
+                setUniModalVisible(false);
+              }}
+            >
+              <Text style={styles.skipButtonText}>{t('skipUniversity')}</Text>
+            </TouchableOpacity>
+            <FlatList
+              data={universities}
+              keyExtractor={item => item.id}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.uniItem}
+                  onPress={() => {
+                    setSelectedUniversity(item);
+                    setUniModalVisible(false);
+                  }}
+                >
+                  <Text style={styles.uniName}>
+                    {language === 'tr' ? item.name : item.name_en}
+                  </Text>
+                  <Text style={styles.uniCity}>{item.city}</Text>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -170,7 +254,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a1a',
     borderRadius: 16,
     padding: 16,
-    marginBottom: 24,
+    marginBottom: 16,
     minHeight: 200,
   },
   input: {
@@ -184,6 +268,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'right',
     marginTop: 8,
+  },
+  universitySelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 24,
+    gap: 12,
+  },
+  universitySelectorText: {
+    flex: 1,
+    color: '#fff',
+    fontSize: 14,
+  },
+  clearButton: {
+    padding: 4,
   },
   submitButton: {
     backgroundColor: '#FF6B9D',
@@ -216,5 +317,57 @@ const styles = StyleSheet.create({
     color: '#999',
     fontSize: 14,
     lineHeight: 20,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#1a1a1a',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 20,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  skipButton: {
+    padding: 16,
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+  },
+  skipButtonText: {
+    color: '#FF6B9D',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  uniItem: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+  },
+  uniName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+    marginBottom: 4,
+  },
+  uniCity: {
+    fontSize: 14,
+    color: '#999',
   },
 });
