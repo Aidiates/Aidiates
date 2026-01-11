@@ -210,7 +210,7 @@ class Profile(BaseModel):
 class ConfessionCreate(BaseModel):
     text: str
     device_id: str
-    university_id: str
+    university_id: Optional[str] = None
 
 class Confession(BaseModel):
     id: str
