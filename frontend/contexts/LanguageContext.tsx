@@ -60,6 +60,14 @@ const translations: Translations = {
   reportSubmitted: { en: 'Report submitted successfully', tr: 'Şikayet başarıyla gönderildi' },
   reportError: { en: 'Failed to submit report', tr: 'Şikayet gönderilemedi' },
   
+  // Comments
+  comments: { en: 'Comments', tr: 'Yorumlar' },
+  noComments: { en: 'No comments yet', tr: 'Henüz yorum yok' },
+  addComment: { en: 'Add a comment...', tr: 'Yorum ekle...' },
+  postComment: { en: 'Post', tr: 'Gönder' },
+  commentPosted: { en: 'Comment posted!', tr: 'Yorum gönderildi!' },
+  commentError: { en: 'Failed to post comment', tr: 'Yorum gönderilemedi' },
+  
   // Time
   justNow: { en: 'Just now', tr: 'Az önce' },
   minutesAgo: { en: 'min ago', tr: 'dk önce' },
