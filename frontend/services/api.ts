@@ -83,4 +83,19 @@ export const confessionService = {
     });
     return response.data;
   },
+
+  async getComments(confessionId: string) {
+    const response = await axios.get(`${API_BASE_URL}/confession/${confessionId}/comments`);
+    return response.data;
+  },
+
+  async addComment(confessionId: string, text: string) {
+    const device_id = await getDeviceId();
+    const response = await axios.post(`${API_BASE_URL}/confession/${confessionId}/comment`, {
+      confession_id: confessionId,
+      text,
+      device_id,
+    });
+    return response.data;
+  },
 };
