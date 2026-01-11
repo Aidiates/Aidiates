@@ -455,6 +455,78 @@ async def report_confession(report: ReportCreate):
         logger.error(f"Error reporting confession: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.get("/confession/{confession_id}/comments", response_model=List[Comment])
+async def get_comments(confession_id: str):
+    """Get comments for a confession (newest first)"""
+    try:
+        conf_id = ObjectId(confession_id)
+        
+        # Get all comments for this confession
+        comments_cursor = db.comments.find({"confession_id": conf_id})
+        comments = await comments_cursor.to_list(length=None)
+        
+        # Sort by created_at descending (newest first)
+        comments.sort(key=lambda x: x["created_at"], reverse=True)
+        
+        # Format response
+        return [
+            {
+                "id": str(comment["_id"]),
+                "confession_id": confession_id,
+                "text": comment["text"],
+                "pseudonym": comment["pseudonym"],
+                "avatar": comment["avatar"],
+                "created_at": comment["created_at"]
+            }
+            for comment in comments
+        ]
+        
+    except Exception as e:
+        logger.error(f"Error getting comments: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.post("/confession/{confession_id}/comment")
+async def add_comment(confession_id: str, comment: CommentCreate):
+    """Add a comment to a confession"""
+    try:
+        conf_id = ObjectId(confession_id)
+        
+        # Verify confession exists
+        confession = await db.confessions.find_one({"_id": conf_id})
+        if not confession:
+            raise HTTPException(status_code=404, detail="Confession not found")
+        
+        # Get device profile
+        profile = device_profiles.get(comment.device_id, {
+            "pseudonym": "Anonymous User",
+            "avatar": "🎭"
+        })
+        
+        # Create comment document
+        comment_doc = {
+            "confession_id": conf_id,
+            "text": comment.text,
+            "pseudonym": profile["pseudonym"],
+            "avatar": profile["avatar"],
+            "created_at": datetime.utcnow()
+        }
+        
+        result = await db.comments.insert_one(comment_doc)
+        comment_doc["_id"] = result.inserted_id
+        
+        return {
+            "id": str(comment_doc["_id"]),
+            "confession_id": confession_id,
+            "text": comment_doc["text"],
+            "pseudonym": comment_doc["pseudonym"],
+            "avatar": comment_doc["avatar"],
+            "created_at": comment_doc["created_at"]
+        }
+        
+    except Exception as e:
+        logger.error(f"Error adding comment: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include the router in the main app
 app.include_router(api_router)
 
