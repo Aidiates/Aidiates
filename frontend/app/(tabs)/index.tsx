@@ -6,26 +6,37 @@ import {
   RefreshControl,
   ActivityIndicator,
   TouchableOpacity,
+  ScrollView,
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useProfile } from '../../contexts/ProfileContext';
 import { confessionService } from '../../services/api';
 import ConfessionCard from '../../components/ConfessionCard';
 
+type FeedFilter = 'university' | 'turkey' | 'global';
+
 export default function FeedScreen() {
   const { t, language, toggleLanguage } = useLanguage();
+  const { profile } = useProfile();
   const [confessions, setConfessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [skip, setSkip] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  const [activeFilter, setActiveFilter] = useState<FeedFilter>('university');
 
   const loadConfessions = async (refresh = false) => {
     try {
       const newSkip = refresh ? 0 : skip;
-      const data = await confessionService.getConfessions(newSkip);
+      const data = await confessionService.getConfessions(
+        newSkip,
+        20,
+        activeFilter,
+        profile?.university_id
+      );
       
       if (refresh) {
         setConfessions(data);
@@ -45,14 +56,14 @@ export default function FeedScreen() {
 
   useEffect(() => {
     loadConfessions(true).finally(() => setLoading(false));
-  }, []);
+  }, [activeFilter]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setHasMore(true);
     await loadConfessions(true);
     setRefreshing(false);
-  }, []);
+  }, [activeFilter]);
 
   const loadMore = useCallback(async () => {
     if (!loadingMore && hasMore) {
@@ -60,7 +71,7 @@ export default function FeedScreen() {
       await loadConfessions(false);
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, skip]);
+  }, [loadingMore, hasMore, skip, activeFilter]);
 
   const handleReaction = async (confessionId: string, emoji: string) => {
     try {
@@ -70,6 +81,15 @@ export default function FeedScreen() {
       );
     } catch (error) {
       console.error('Error adding reaction:', error);
+    }
+  };
+
+  const handleFilterChange = (filter: FeedFilter) => {
+    if (filter !== activeFilter) {
+      setActiveFilter(filter);
+      setSkip(0);
+      setHasMore(true);
+      setLoading(true);
     }
   };
 
@@ -94,10 +114,62 @@ export default function FeedScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>{t('appName')}</Text>
-        <TouchableOpacity onPress={toggleLanguage} style={styles.langButton}>
-          <Text style={styles.langText}>{language === 'en' ? 'TR' : 'EN'}</Text>
-        </TouchableOpacity>
+        <View style={styles.headerTop}>
+          <Text style={styles.title}>{t('appName')}</Text>
+          <TouchableOpacity onPress={toggleLanguage} style={styles.langButton}>
+            <Text style={styles.langText}>{language === 'en' ? 'TR' : 'EN'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Filter Tabs */}
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterContainer}
+          contentContainerStyle={styles.filterContent}
+        >
+          <TouchableOpacity
+            style={[styles.filterTab, activeFilter === 'university' && styles.filterTabActive]}
+            onPress={() => handleFilterChange('university')}
+          >
+            <Ionicons 
+              name="school" 
+              size={18} 
+              color={activeFilter === 'university' ? '#FF6B9D' : '#999'} 
+            />
+            <Text style={[styles.filterText, activeFilter === 'university' && styles.filterTextActive]}>
+              {t('university')}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterTab, activeFilter === 'turkey' && styles.filterTabActive]}
+            onPress={() => handleFilterChange('turkey')}
+          >
+            <Ionicons 
+              name="flag" 
+              size={18} 
+              color={activeFilter === 'turkey' ? '#FF6B9D' : '#999'} 
+            />
+            <Text style={[styles.filterText, activeFilter === 'turkey' && styles.filterTextActive]}>
+              {t('turkey')}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterTab, activeFilter === 'global' && styles.filterTabActive]}
+            onPress={() => handleFilterChange('global')}
+          >
+            <Ionicons 
+              name="earth" 
+              size={18} 
+              color={activeFilter === 'global' ? '#FF6B9D' : '#999'} 
+            />
+            <Text style={[styles.filterText, activeFilter === 'global' && styles.filterTextActive]}>
+              {t('global')}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
 
       {/* Feed */}
@@ -135,13 +207,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#0c0c0c',
   },
   header: {
+    backgroundColor: '#1a1a1a',
+    paddingTop: 60,
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 60,
     paddingBottom: 16,
-    backgroundColor: '#1a1a1a',
   },
   title: {
     fontSize: 28,
@@ -158,6 +232,34 @@ const styles = StyleSheet.create({
     color: '#FF6B9D',
     fontSize: 14,
     fontWeight: '600',
+  },
+  filterContainer: {
+    paddingBottom: 16,
+  },
+  filterContent: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  filterTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#2a2a2a',
+    borderRadius: 20,
+    marginRight: 8,
+  },
+  filterTabActive: {
+    backgroundColor: 'rgba(255, 107, 157, 0.2)',
+  },
+  filterText: {
+    color: '#999',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  filterTextActive: {
+    color: '#FF6B9D',
   },
   centerContainer: {
     flex: 1,
