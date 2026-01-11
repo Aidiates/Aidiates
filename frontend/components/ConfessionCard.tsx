@@ -8,6 +8,9 @@ interface Confession {
   text: string;
   created_at: string;
   region: string;
+  university_id: string;
+  pseudonym: string;
+  avatar: string;
   votes: {
     shocked: number;
     laugh: number;
@@ -21,6 +24,7 @@ interface Confession {
 interface Props {
   confession: Confession;
   onReaction: (confessionId: string, emoji: string) => void;
+  onPress?: () => void;
 }
 
 const emojiMap = {
@@ -31,7 +35,7 @@ const emojiMap = {
   sad: '🥲',
 };
 
-export default function ConfessionCard({ confession, onReaction }: Props) {
+export default function ConfessionCard({ confession, onReaction, onPress }: Props) {
   const { t } = useLanguage();
 
   const getTimeAgo = (date: string) => {
@@ -49,14 +53,25 @@ export default function ConfessionCard({ confession, onReaction }: Props) {
   };
 
   return (
-    <View style={styles.card}>
+    <TouchableOpacity 
+      style={styles.card}
+      onPress={onPress}
+      activeOpacity={onPress ? 0.7 : 1}
+    >
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Ionicons name="location-outline" size={14} color="#999" />
-          <Text style={styles.region}>{confession.region}</Text>
+          <Text style={styles.avatar}>{confession.avatar}</Text>
+          <View style={styles.userInfo}>
+            <Text style={styles.pseudonym}>{confession.pseudonym}</Text>
+            <View style={styles.metaRow}>
+              <Ionicons name="location-outline" size={12} color="#666" />
+              <Text style={styles.region}>{confession.region}</Text>
+              <Text style={styles.separator}>•</Text>
+              <Text style={styles.time}>{getTimeAgo(confession.created_at)}</Text>
+            </View>
+          </View>
         </View>
-        <Text style={styles.time}>{getTimeAgo(confession.created_at)}</Text>
       </View>
 
       {/* Content */}
@@ -80,7 +95,7 @@ export default function ConfessionCard({ confession, onReaction }: Props) {
           </TouchableOpacity>
         ))}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -95,16 +110,38 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 12,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+  },
+  avatar: {
+    fontSize: 32,
+    marginRight: 12,
+  },
+  userInfo: {
+    flex: 1,
+  },
+  pseudonym: {
+    color: '#FF6B9D',
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 4,
   },
   region: {
-    color: '#999',
+    color: '#666',
+    fontSize: 12,
+  },
+  separator: {
+    color: '#666',
     fontSize: 12,
   },
   time: {
