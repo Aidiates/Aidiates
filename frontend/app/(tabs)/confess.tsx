@@ -223,6 +223,7 @@ export default function ConfessScreen() {
                   onPress={() => {
                     setSelectedUniversity(item);
                     setUniModalVisible(false);
+                    setSearchQuery('');
                   }}
                 >
                   <Text style={styles.uniName}>
