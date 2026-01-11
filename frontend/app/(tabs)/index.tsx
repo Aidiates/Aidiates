@@ -282,8 +282,24 @@ export default function FeedScreen() {
                 <Ionicons name="close" size={28} color="#fff" />
               </TouchableOpacity>
             </View>
+            <View style={styles.searchContainer}>
+              <Ionicons name="search" size={20} color="#999" />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={language === 'tr' ? 'Üniversite ara...' : 'Search university...'}
+                placeholderTextColor="#666"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                autoCapitalize="none"
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchQuery('')}>
+                  <Ionicons name="close-circle" size={20} color="#666" />
+                </TouchableOpacity>
+              )}
+            </View>
             <FlatList
-              data={universities}
+              data={filteredUniversities}
               keyExtractor={item => item.id}
               renderItem={({ item }) => (
                 <TouchableOpacity
