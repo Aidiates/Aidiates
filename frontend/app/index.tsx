@@ -4,20 +4,15 @@ import { useRouter } from 'expo-router';
 import { useProfile } from '../contexts/ProfileContext';
 
 export default function Index() {
-  const { profile, loading, isFirstLaunch } = useProfile();
+  const { profile, loading } = useProfile();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading) {
-      if (isFirstLaunch || !profile) {
-        // First launch - go to onboarding
-        router.replace('/(onboarding)/university-selection');
-      } else {
-        // Has profile - go to main app
-        router.replace('/(tabs)');
-      }
+    if (!loading && profile) {
+      // Profile auto-generated, go straight to app
+      router.replace('/(tabs)');
     }
-  }, [loading, isFirstLaunch, profile]);
+  }, [loading, profile]);
 
   return (
     <View style={styles.container}>
