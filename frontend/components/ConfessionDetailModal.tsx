@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
-import { useLanguage } from '../contexts/LanguageContext';
 import { confessionService } from '../services/api';
 
 interface Comment {
@@ -47,6 +46,8 @@ interface Props {
   confession: Confession | null;
   onClose: () => void;
   onReaction: (confessionId: string, emoji: string) => void;
+  universities: any[];
+  language: string;
 }
 
 const emojiMap = {
@@ -57,8 +58,7 @@ const emojiMap = {
   sad: '🥲',
 };
 
-export default function ConfessionDetailModal({ visible, confession, onClose, onReaction }: Props) {
-  const { t } = useLanguage();
+export default function ConfessionDetailModal({ visible, confession, onClose, onReaction, universities, language }: Props) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentText, setCommentText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -75,7 +75,7 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
     setLoading(true);
     try {
       const data = await confessionService.getComments(confession.id);
-      setComments(data.reverse()); // Reverse to show oldest first as specified
+      setComments(data.reverse());
     } catch (error) {
       console.error('Error loading comments:', error);
     } finally {
@@ -89,7 +89,7 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
     setPosting(true);
     try {
       const newComment = await confessionService.addComment(confession.id, commentText.trim());
-      setComments(prev => [...prev, newComment]); // Add to end (oldest first)
+      setComments(prev => [...prev, newComment]);
       setCommentText('');
     } catch (error) {
       console.error('Error posting comment:', error);
@@ -106,11 +106,22 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return t('justNow');
-    if (diffMins < 60) return `${diffMins} ${t('minutesAgo')}`;
-    if (diffHours < 24) return `${diffHours} ${t('hoursAgo')}`;
-    return `${diffDays} ${t('daysAgo')}`;
+    if (diffMins < 1) return language === 'tr' ? 'Az önce' : 'Just now';
+    if (diffMins < 60) return `${diffMins} ${language === 'tr' ? 'dk önce' : 'min ago'}`;
+    if (diffHours < 24) return `${diffHours} ${language === 'tr' ? 'sa önce' : 'h ago'}`;
+    return `${diffDays} ${language === 'tr' ? 'g önce' : 'd ago'}`;
   };
+
+  const getUniversityFullDisplay = () => {
+    if (!confession || !confession.university_id || confession.university_id === '') return null;
+    const uni = universities.find(u => u.id === confession.university_id);
+    if (!uni) return null;
+    const name = language === 'tr' ? uni.name : uni.name_en;
+    const shortName = name.split(' ')[0];
+    return `${shortName} (${uni.city})`;
+  };
+
+  const universityDisplay = getUniversityFullDisplay();
 
   if (!confession) return null;
 
@@ -131,7 +142,7 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
             <Ionicons name="close" size={28} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{t('comments')}</Text>
+          <Text style={styles.headerTitle}>{language === 'tr' ? 'Yorumlar' : 'Comments'}</Text>
           <View style={styles.placeholder} />
         </View>
 
@@ -141,6 +152,9 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
             <Text style={styles.avatar}>{confession.avatar}</Text>
             <View style={styles.confessionInfo}>
               <Text style={styles.pseudonym}>{confession.pseudonym}</Text>
+              {universityDisplay && (
+                <Text style={styles.universityText}>{universityDisplay}</Text>
+              )}
               <Text style={styles.meta}>
                 {confession.region} • {getTimeAgo(confession.created_at)}
               </Text>
@@ -168,7 +182,7 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
         {/* Comments List */}
         <View style={styles.commentsSection}>
           <Text style={styles.commentsTitle}>
-            {t('comments')} ({comments.length})
+            {language === 'tr' ? 'Yorumlar' : 'Comments'} ({comments.length})
           </Text>
 
           {loading ? (
@@ -177,7 +191,7 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
             </View>
           ) : comments.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>{t('noComments')}</Text>
+              <Text style={styles.emptyText}>{language === 'tr' ? 'Henüz yorum yok' : 'No comments yet'}</Text>
             </View>
           ) : (
             <FlashList
@@ -204,7 +218,7 @@ export default function ConfessionDetailModal({ visible, confession, onClose, on
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
-            placeholder={t('addComment')}
+            placeholder={language === 'tr' ? 'Yorum ekle...' : 'Add a comment...'}
             placeholderTextColor="#666"
             value={commentText}
             onChangeText={setCommentText}
@@ -270,6 +284,11 @@ const styles = StyleSheet.create({
     color: '#FF6B9D',
     fontSize: 15,
     fontWeight: '600',
+    marginBottom: 2,
+  },
+  universityText: {
+    color: '#FF6B9D',
+    fontSize: 12,
     marginBottom: 4,
   },
   meta: {

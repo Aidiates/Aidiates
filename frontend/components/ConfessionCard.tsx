@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLanguage } from '../contexts/LanguageContext';
 
 interface Confession {
   id: string;
@@ -25,6 +24,8 @@ interface Props {
   confession: Confession;
   onReaction: (confessionId: string, emoji: string) => void;
   onPress?: () => void;
+  universities: any[];
+  language: string;
 }
 
 const emojiMap = {
@@ -35,10 +36,8 @@ const emojiMap = {
   sad: '🥲',
 };
 
-export default function ConfessionCard({ confession, onReaction, onPress }: Props) {
-  const { t } = useLanguage();
-
-  const getTimeAgo = (date: string) => {
+export default function ConfessionCard({ confession, onReaction, onPress, universities, language }: Props) {
+  const getTimeAgo = (date: string, t: any) => {
     const now = new Date();
     const created = new Date(date);
     const diffMs = now.getTime() - created.getTime();
@@ -46,11 +45,22 @@ export default function ConfessionCard({ confession, onReaction, onPress }: Prop
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return t('justNow');
-    if (diffMins < 60) return `${diffMins} ${t('minutesAgo')}`;
-    if (diffHours < 24) return `${diffHours} ${t('hoursAgo')}`;
-    return `${diffDays} ${t('daysAgo')}`;
+    if (diffMins < 1) return language === 'tr' ? 'Az önce' : 'Just now';
+    if (diffMins < 60) return `${diffMins} ${language === 'tr' ? 'dk önce' : 'min ago'}`;
+    if (diffHours < 24) return `${diffHours} ${language === 'tr' ? 'sa önce' : 'h ago'}`;
+    return `${diffDays} ${language === 'tr' ? 'g önce' : 'd ago'}`;
   };
+
+  const getUniversityShortName = () => {
+    if (!confession.university_id || confession.university_id === '') return null;
+    const uni = universities.find(u => u.id === confession.university_id);
+    if (!uni) return null;
+    // Get first word only (short form)
+    const name = language === 'tr' ? uni.name : uni.name_en;
+    return name.split(' ')[0];
+  };
+
+  const universityShortName = getUniversityShortName();
 
   return (
     <TouchableOpacity 
@@ -63,12 +73,19 @@ export default function ConfessionCard({ confession, onReaction, onPress }: Prop
         <View style={styles.headerLeft}>
           <Text style={styles.avatar}>{confession.avatar}</Text>
           <View style={styles.userInfo}>
-            <Text style={styles.pseudonym}>{confession.pseudonym}</Text>
+            <View style={styles.nameRow}>
+              <Text style={styles.pseudonym}>{confession.pseudonym}</Text>
+              {universityShortName && (
+                <View style={styles.universityBadge}>
+                  <Text style={styles.universityBadgeText}>{universityShortName}</Text>
+                </View>
+              )}
+            </View>
             <View style={styles.metaRow}>
               <Ionicons name="location-outline" size={12} color="#666" />
               <Text style={styles.region}>{confession.region}</Text>
               <Text style={styles.separator}>•</Text>
-              <Text style={styles.time}>{getTimeAgo(confession.created_at)}</Text>
+              <Text style={styles.time}>{getTimeAgo(confession.created_at, null)}</Text>
             </View>
           </View>
         </View>
@@ -125,11 +142,27 @@ const styles = StyleSheet.create({
   userInfo: {
     flex: 1,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
   pseudonym: {
     color: '#FF6B9D',
     fontSize: 15,
     fontWeight: '600',
-    marginBottom: 4,
+  },
+  universityBadge: {
+    backgroundColor: '#2a2a2a',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  universityBadgeText: {
+    color: '#FF6B9D',
+    fontSize: 11,
+    fontWeight: '600',
   },
   metaRow: {
     flexDirection: 'row',
