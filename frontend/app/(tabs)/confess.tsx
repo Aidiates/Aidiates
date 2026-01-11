@@ -28,6 +28,7 @@ export default function ConfessScreen() {
   const [universities, setUniversities] = useState([]);
   const [selectedUniversity, setSelectedUniversity] = useState(null);
   const [uniModalVisible, setUniModalVisible] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const maxLength = 500;
 
   useEffect(() => {
@@ -42,6 +43,22 @@ export default function ConfessScreen() {
       console.error('Error loading universities:', error);
     }
   };
+
+  // Fuzzy search logic
+  const getFilteredUniversities = () => {
+    if (!searchQuery.trim()) return universities;
+    
+    const fuse = new Fuse(universities, {
+      keys: ['name', 'name_en', 'city'],
+      threshold: 0.4,
+      distance: 100,
+    });
+    
+    const results = fuse.search(searchQuery);
+    return results.map(result => result.item);
+  };
+
+  const filteredUniversities = getFilteredUniversities();
 
   const handleSubmit = async () => {
     if (!text.trim()) {
