@@ -223,6 +223,19 @@ class Confession(BaseModel):
     votes: Dict[str, int] = {"shocked": 0, "laugh": 0, "heart": 0, "shush": 0, "sad": 0}
     reports: int = 0
 
+class CommentCreate(BaseModel):
+    confession_id: str
+    text: str
+    device_id: str
+
+class Comment(BaseModel):
+    id: str
+    confession_id: str
+    text: str
+    pseudonym: str
+    avatar: str
+    created_at: datetime
+
 class ReactionCreate(BaseModel):
     confession_id: str
     emoji: str  # shocked, laugh, heart, shush, sad
