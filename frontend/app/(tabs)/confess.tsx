@@ -12,11 +12,13 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useProfile } from '../../contexts/ProfileContext';
 import { confessionService } from '../../services/api';
 import { useRouter } from 'expo-router';
 
 export default function ConfessScreen() {
   const { t } = useLanguage();
+  const { profile } = useProfile();
   const router = useRouter();
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,9 +30,17 @@ export default function ConfessScreen() {
       return;
     }
 
+    if (!profile?.university_id) {
+      Alert.alert(t('error'), 'Profile not found. Please restart the app.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const result = await confessionService.createConfession(text.trim());
+      const result = await confessionService.createConfession(
+        text.trim(),
+        profile.university_id
+      );
       
       // Show rate limit warning if exists
       if (result.rate_limit?.warning) {
@@ -56,9 +66,18 @@ export default function ConfessScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Ionicons name="chatbubble-ellipses" size={48} color="#FF6B9D" />
-          <Text style={styles.title}>{t('shareConfession')}</Text>
+          <Ionicons name="chatbubble-ellipses" size={48} color="#FF6B9D" />\n          <Text style={styles.title}>{t('shareConfession')}</Text>
           <Text style={styles.subtitle}>{t('anonymous')}</Text>
+          
+          {/* Show user's pseudonym & avatar */}
+          {profile && (
+            <View style={styles.profileBadge}>
+              <Text style={styles.profileAvatar}>{profile.avatar}</Text>
+              <Text style={styles.profileText}>
+                Posting as <Text style={styles.profileName}>{profile.pseudonym}</Text>
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.inputContainer}>
@@ -125,6 +144,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#999',
     marginTop: 8,
+  },
+  profileBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 16,
+    gap: 8,
+  },
+  profileAvatar: {
+    fontSize: 24,
+  },
+  profileText: {
+    color: '#999',
+    fontSize: 14,
+  },
+  profileName: {
+    color: '#FF6B9D',
+    fontWeight: '600',
   },
   inputContainer: {
     backgroundColor: '#1a1a1a',
