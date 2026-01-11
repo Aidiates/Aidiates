@@ -86,10 +86,12 @@ def confession_helper(confession) -> dict:
         "id": str(confession["_id"]),
         "text": confession["text"],
         "created_at": confession["created_at"],
-        "region": confession["region"],
+        "region": confession.get("region", "Unknown"),
+        "university_id": confession.get("university_id", ""),
+        "pseudonym": confession.get("pseudonym", "Anonymous"),
+        "avatar": confession.get("avatar", "🎭"),
         "votes": confession["votes"],
         "reports": confession["reports"],
-        "device_id": confession.get("device_id", "")
     }
 
 # Helper function to get region from IP
@@ -107,6 +109,40 @@ async def get_region_from_ip(ip: str) -> str:
         logger.error(f"Error getting region from IP {ip}: {e}")
     
     return "Unknown"
+
+# Helper function to generate pseudonym
+def generate_pseudonym(language: str = "en") -> str:
+    """Generate a random pseudonym"""
+    if language == "tr":
+        adj = random.choice(ADJECTIVES_TR)
+    else:
+        adj = random.choice(ADJECTIVES_EN)
+    
+    noun = random.choice(NOUNS)
+    number = random.randint(1, 999)
+    
+    return f"{adj} {noun} {number}"
+
+# Helper function to generate avatar
+def generate_avatar() -> str:
+    """Generate a random avatar emoji"""
+    return random.choice(AVATAR_EMOJIS)
+
+# Helper function to get or create device profile
+def get_or_create_profile(device_id: str, university_id: str, language: str = "en") -> dict:
+    """Get existing profile or create new one"""
+    if device_id in device_profiles:
+        return device_profiles[device_id]
+    
+    profile = {
+        "pseudonym": generate_pseudonym(language),
+        "avatar": generate_avatar(),
+        "university_id": university_id,
+        "created_at": datetime.utcnow()
+    }
+    
+    device_profiles[device_id] = profile
+    return profile
 
 # Helper function for soft rate limiting
 def check_rate_limit(device_id: str) -> dict:
@@ -161,18 +197,31 @@ def calculate_trending_score(confession: dict) -> float:
     return score
 
 # Models
+class ProfileCreate(BaseModel):
+    device_id: str
+    university_id: str
+    language: str = "en"
+
+class Profile(BaseModel):
+    pseudonym: str
+    avatar: str
+    university_id: str
+
 class ConfessionCreate(BaseModel):
     text: str
     device_id: str
+    university_id: str
 
 class Confession(BaseModel):
     id: str
     text: str
     created_at: datetime
     region: str
+    university_id: str
+    pseudonym: str
+    avatar: str
     votes: Dict[str, int] = {"shocked": 0, "laugh": 0, "heart": 0, "shush": 0, "sad": 0}
     reports: int = 0
-    device_id: str = ""
 
 class ReactionCreate(BaseModel):
     confession_id: str
@@ -184,10 +233,38 @@ class ReportCreate(BaseModel):
     reason: str
     device_id: str
 
+class University(BaseModel):
+    id: str
+    name: str
+    name_en: str
+    city: str
+
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Confessly API v1.0"}
+    return {"message": "Confessly API v2.0", "features": ["pseudonyms", "universities", "filtered_feeds"]}
+
+@api_router.get("/universities", response_model=List[University])
+async def get_universities():
+    """Get list of all universities"""
+    return TURKISH_UNIVERSITIES
+
+@api_router.post("/profile", response_model=Profile)
+async def create_profile(profile_data: ProfileCreate):
+    """Get or create user profile (pseudonym + avatar)"""
+    profile = get_or_create_profile(
+        profile_data.device_id,
+        profile_data.university_id,
+        profile_data.language
+    )
+    return profile
+
+@api_router.get("/profile/{device_id}", response_model=Profile)
+async def get_profile(device_id: str):
+    """Get existing profile"""
+    if device_id not in device_profiles:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return device_profiles[device_id]
 
 @api_router.post("/confession")
 async def create_confession(confession: ConfessionCreate, request: Request):
@@ -202,14 +279,23 @@ async def create_confession(confession: ConfessionCreate, request: Request):
         # Get region from IP
         region = await get_region_from_ip(client_ip)
         
+        # Get device profile
+        profile = device_profiles.get(confession.device_id, {
+            "pseudonym": "Anonymous User",
+            "avatar": "🎭",
+            "university_id": confession.university_id
+        })
+        
         # Create confession document
         confession_doc = {
             "text": confession.text,
             "created_at": datetime.utcnow(),
             "region": region,
+            "university_id": confession.university_id,
+            "pseudonym": profile["pseudonym"],
+            "avatar": profile["avatar"],
             "votes": {"shocked": 0, "laugh": 0, "heart": 0, "shush": 0, "sad": 0},
             "reports": 0,
-            "device_id": confession.device_id
         }
         
         result = await db.confessions.insert_one(confession_doc)
@@ -225,11 +311,27 @@ async def create_confession(confession: ConfessionCreate, request: Request):
         raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.get("/confessions")
-async def get_confessions(skip: int = 0, limit: int = 20):
-    """Get confessions with mixed ordering (trending + fresh + random)"""
+async def get_confessions(
+    skip: int = 0,
+    limit: int = 20,
+    filter: str = "global",  # university, turkey, global
+    university_id: Optional[str] = None
+):
+    """Get confessions with mixed ordering and filtering"""
     try:
-        # Get all confessions
-        confessions_cursor = db.confessions.find({"reports": {"$lt": 10}})  # Hide heavily reported
+        # Build query based on filter
+        query = {"reports": {"$lt": 10}}  # Hide heavily reported
+        
+        if filter == "university" and university_id:
+            query["university_id"] = university_id
+        elif filter == "turkey":
+            # All Turkish universities
+            turkey_uni_ids = [uni["id"] for uni in TURKISH_UNIVERSITIES]
+            query["university_id"] = {"$in": turkey_uni_ids}
+        # else: global (no filter)
+        
+        # Get all confessions matching filter
+        confessions_cursor = db.confessions.find(query)
         all_confessions = await confessions_cursor.to_list(length=None)
         
         if not all_confessions:
@@ -248,8 +350,6 @@ async def get_confessions(skip: int = 0, limit: int = 20):
         fresh = sorted(fresh, key=lambda x: x["created_at"], reverse=True)
         
         # Mixed ordering: 40% trending, 40% fresh, 20% random
-        import random
-        
         mixed = []
         trending_sample = trending[:max(1, len(trending) // 2)]
         fresh_sample = fresh[:max(1, len(fresh) // 2)]
