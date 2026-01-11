@@ -24,18 +24,42 @@ async function getDeviceId(): Promise<string> {
 }
 
 export const confessionService = {
-  async getConfessions(skip = 0, limit = 20) {
-    const response = await axios.get(`${API_BASE_URL}/confessions`, {
-      params: { skip, limit },
+  async getUniversities() {
+    const response = await axios.get(`${API_BASE_URL}/universities`);
+    return response.data;
+  },
+
+  async createProfile(university_id: string, language: string = 'en') {
+    const device_id = await getDeviceId();
+    const response = await axios.post(`${API_BASE_URL}/profile`, {
+      device_id,
+      university_id,
+      language,
     });
     return response.data;
   },
 
-  async createConfession(text: string) {
+  async getProfile() {
+    const device_id = await getDeviceId();
+    const response = await axios.get(`${API_BASE_URL}/profile/${device_id}`);
+    return response.data;
+  },
+
+  async getConfessions(skip = 0, limit = 20, filter = 'global', university_id?: string) {
+    const params: any = { skip, limit, filter };
+    if (university_id) {
+      params.university_id = university_id;
+    }
+    const response = await axios.get(`${API_BASE_URL}/confessions`, { params });
+    return response.data;
+  },
+
+  async createConfession(text: string, university_id: string) {
     const device_id = await getDeviceId();
     const response = await axios.post(`${API_BASE_URL}/confession`, {
       text,
       device_id,
+      university_id,
     });
     return response.data;
   },
