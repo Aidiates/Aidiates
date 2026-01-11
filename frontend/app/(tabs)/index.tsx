@@ -36,6 +36,7 @@ export default function FeedScreen() {
   const [uniModalVisible, setUniModalVisible] = useState(false);
   const [universities, setUniversities] = useState([]);
   const [selectedUniversity, setSelectedUniversity] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     loadUniversities();
