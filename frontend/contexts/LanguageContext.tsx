@@ -16,12 +16,28 @@ const translations: Translations = {
   feed: { en: 'Feed', tr: 'Akış' },
   confess: { en: 'Confess', tr: 'İtiraf Et' },
   report: { en: 'Report', tr: 'Şikayet' },
+  
+  // Onboarding
+  selectUniversity: { en: 'Select Your University', tr: 'Üniversiteni Seç' },
+  universitySubtitle: { en: 'Choose your university to connect with your community', tr: 'Topluluğunla bağlantı kurmak için üniversiteni seç' },
+  searchUniversity: { en: 'Search university...', tr: 'Üniversite ara...' },
+  noUniversitiesFound: { en: 'No universities found', tr: 'Üniversite bulunamadı' },
+  creatingProfile: { en: 'Creating your profile...', tr: 'Profilin oluşturuluyor...' },
+  
+  // Feed filters
+  university: { en: 'University', tr: 'Üniversite' },
+  turkey: { en: 'Turkey', tr: 'Türkiye' },
+  global: { en: 'Global', tr: 'Global' },
+  
+  // Confession
   shareConfession: { en: 'Share Your Confession', tr: 'İtirafını Paylaş' },
   anonymous: { en: 'Completely Anonymous', tr: 'Tamamen Anonim' },
   confessionPlaceholder: { en: 'What\'s on your mind?', tr: 'Aklında ne var?' },
   postConfession: { en: 'Post Confession', tr: 'İtirafı Paylaş' },
   posting: { en: 'Posting...', tr: 'Paylaşılıyor...' },
   confessionInfo: { en: 'Your confession is completely anonymous. No one will know it\'s you.', tr: 'İtirafın tamamen anonimdir. Kimse senin olduğunu bilemez.' },
+  
+  // Report
   reportConfession: { en: 'Report a Confession', tr: 'İtiraf Şikayet Et' },
   reportSubtitle: { en: 'Help us keep the community safe', tr: 'Topluluğu güvende tutmamıza yardımcı ol' },
   confessionId: { en: 'Confession ID', tr: 'İtiraf ID' },
@@ -31,6 +47,8 @@ const translations: Translations = {
   submitReport: { en: 'Submit Report', tr: 'Şikayeti Gönder' },
   submitting: { en: 'Submitting...', tr: 'Gönderiliyor...' },
   reportInfo: { en: 'Reports are reviewed by our team. False reports may result in restrictions.', tr: 'Şikayetler ekibimiz tarafından incelenir. Yanlış şikayetler kısıtlamalara yol açabilir.' },
+  
+  // Common
   noConfessions: { en: 'No confessions yet', tr: 'Henüz itiraf yok' },
   error: { en: 'Error', tr: 'Hata' },
   success: { en: 'Success', tr: 'Başarılı' },
@@ -41,6 +59,8 @@ const translations: Translations = {
   fillAllFields: { en: 'Please fill all fields', tr: 'Lütfen tüm alanları doldurun' },
   reportSubmitted: { en: 'Report submitted successfully', tr: 'Şikayet başarıyla gönderildi' },
   reportError: { en: 'Failed to submit report', tr: 'Şikayet gönderilemedi' },
+  
+  // Time
   justNow: { en: 'Just now', tr: 'Az önce' },
   minutesAgo: { en: 'min ago', tr: 'dk önce' },
   hoursAgo: { en: 'h ago', tr: 'sa önce' },
