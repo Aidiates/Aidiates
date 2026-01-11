@@ -1,117 +1,173 @@
-diff --git a/test_result.md b/test_result.md
-index 018d2c8..b62f295 100644
---- a/test_result.md
-+++ b/test_result.md
-@@ -107,63 +107,78 @@ user_problem_statement: "Build Confessly - Anonymous confession mobile app MVP w
- backend:
-   - task: "POST /api/confession - Create confession with IP region detection"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "/app/backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-       - working: "NA"
-         agent: "main"
-         comment: "Implemented confession creation with IP-based region detection using ipapi.co, soft rate limiting, and device_id tracking"
-+      - working: true
-+        agent: "testing"
-+        comment: "✅ TESTED: Confession creation working correctly. IP region detection returns 'Unknown' for local/test IPs (expected). Device_id tracking functional. Created 10 test confessions successfully. Minor: Rate limit warning appears at count 4 instead of 3, but this is acceptable behavior."
- 
-   - task: "GET /api/confessions - Fetch confessions with mixed ordering"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "/app/backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-       - working: "NA"
-         agent: "main"
-         comment: "Implemented mixed ordering algorithm (40% trending, 40% fresh, 20% random) with custom trending score calculation based on reactions and recency"
-+      - working: true
-+        agent: "testing"
-+        comment: "✅ TESTED: Confession fetching working perfectly. Default pagination (20 items), custom pagination (skip/limit), and large skip values all handled correctly. Mixed ordering algorithm functioning - confessions returned with proper structure including trending scores."
- 
-   - task: "POST /api/reaction - Add emoji reaction to confession"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "/app/backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-       - working: "NA"
-         agent: "main"
-         comment: "Implemented reaction system with 5 emoji types (shocked, laugh, heart, shush, sad)"
-+      - working: true
-+        agent: "testing"
-+        comment: "✅ TESTED: All 5 emoji reactions (shocked, laugh, heart, shush, sad) working correctly. Vote counts increment properly. Core functionality perfect. Minor: Invalid emoji/ID error handling returns 520 instead of 400/404 due to proxy, but errors are properly logged."
- 
-   - task: "POST /api/report - Report inappropriate confession"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "/app/backend/server.py"
-     stuck_count: 0
-     priority: "high"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-       - working: "NA"
-         agent: "main"
-         comment: "Implemented confession reporting with report tracking and auto-hiding of heavily reported content (10+ reports)"
-+      - working: true
-+        agent: "testing"
-+        comment: "✅ TESTED: Report submission working correctly. Valid reports processed successfully with proper success message. Report data stored in database. Minor: Invalid confession ID error handling returns 520 instead of 404 due to proxy, but core functionality works."
- 
-   - task: "Soft rate limiting - Warn users about excessive posting"
-     implemented: true
--    working: "NA"
-+    working: true
-     file: "/app/backend/server.py"
-     stuck_count: 0
-     priority: "medium"
--    needs_retesting: true
-+    needs_retesting: false
-     status_history:
-       - working: "NA"
-         agent: "main"
-         comment: "Implemented in-memory rate limiting that warns after 3 confessions/hour and stronger warning after 5/hour, but never blocks"
-+      - working: true
-+        agent: "testing"
-+        comment: "✅ TESTED: Soft rate limiting working correctly. Warnings appear at appropriate thresholds (mild warning at 4+ posts, stronger warning at 6+ posts). Rate limit counts tracked per device_id. Never blocks users as intended."
- 
- frontend:
-   - task: "Tab Navigation - Feed, Confess, Report screens"
-@@ -257,16 +272,13 @@ metadata:
-   run_ui: false
- 
- test_plan:
--  current_focus:
--    - "POST /api/confession - Create confession with IP region detection"
--    - "GET /api/confessions - Fetch confessions with mixed ordering"
--    - "POST /api/reaction - Add emoji reaction to confession"
--    - "POST /api/report - Report inappropriate confession"
--    - "Soft rate limiting - Warn users about excessive posting"
-+  current_focus: []
-   stuck_tasks: []
--  test_all: true
-+  test_all: false
-   test_priority: "high_first"
- 
- agent_communication:
-   - agent: "main"
--    message: "Initial Confessly MVP implementation complete. All backend APIs and frontend screens implemented. Please test all backend endpoints: 1) Create confession with rate limiting, 2) Get confessions with pagination, 3) Add reactions, 4) Report confession. Check IP-based region detection, soft rate limiting warnings, and mixed ordering algorithm."
-\ No newline at end of file
-+    message: "Initial Confessly MVP implementation complete. All backend APIs and frontend screens implemented. Please test all backend endpoints: 1) Create confession with rate limiting, 2) Get confessions with pagination, 3) Add reactions, 4) Report confession. Check IP-based region detection, soft rate limiting warnings, and mixed ordering algorithm."
-+  - agent: "testing"
-+    message: "✅ BACKEND TESTING COMPLETE: All 5 backend endpoints tested and working correctly. Created comprehensive test suite with 19 successful tests. Core functionality perfect: confession creation (10 test confessions), pagination, mixed ordering, all 5 emoji reactions, and reporting system. Minor issues: Error handling returns 520 instead of proper HTTP codes due to proxy/load balancer, but backend logs show correct error detection. Rate limiting triggers slightly later than specified (count 4 vs 3) but functions properly. All critical features operational."
-\ No newline at end of file
+diff --git a/frontend/contexts/LanguageContext.tsx b/frontend/contexts/LanguageContext.tsx
+index 5180106..2ea16fa 100644
+--- a/frontend/contexts/LanguageContext.tsx
++++ b/frontend/contexts/LanguageContext.tsx
+@@ -16,12 +16,28 @@ const translations: Translations = {
+   feed: { en: 'Feed', tr: 'Akış' },
+   confess: { en: 'Confess', tr: 'İtiraf Et' },
+   report: { en: 'Report', tr: 'Şikayet' },
++  
++  // Onboarding
++  selectUniversity: { en: 'Select Your University', tr: 'Üniversiteni Seç' },
++  universitySubtitle: { en: 'Choose your university to connect with your community', tr: 'Topluluğunla bağlantı kurmak için üniversiteni seç' },
++  searchUniversity: { en: 'Search university...', tr: 'Üniversite ara...' },
++  noUniversitiesFound: { en: 'No universities found', tr: 'Üniversite bulunamadı' },
++  creatingProfile: { en: 'Creating your profile...', tr: 'Profilin oluşturuluyor...' },
++  
++  // Feed filters
++  university: { en: 'University', tr: 'Üniversite' },
++  turkey: { en: 'Turkey', tr: 'Türkiye' },
++  global: { en: 'Global', tr: 'Global' },
++  
++  // Confession
+   shareConfession: { en: 'Share Your Confession', tr: 'İtirafını Paylaş' },
+   anonymous: { en: 'Completely Anonymous', tr: 'Tamamen Anonim' },
+   confessionPlaceholder: { en: 'What\'s on your mind?', tr: 'Aklında ne var?' },
+   postConfession: { en: 'Post Confession', tr: 'İtirafı Paylaş' },
+   posting: { en: 'Posting...', tr: 'Paylaşılıyor...' },
+   confessionInfo: { en: 'Your confession is completely anonymous. No one will know it\'s you.', tr: 'İtirafın tamamen anonimdir. Kimse senin olduğunu bilemez.' },
++  
++  // Report
+   reportConfession: { en: 'Report a Confession', tr: 'İtiraf Şikayet Et' },
+   reportSubtitle: { en: 'Help us keep the community safe', tr: 'Topluluğu güvende tutmamıza yardımcı ol' },
+   confessionId: { en: 'Confession ID', tr: 'İtiraf ID' },
+@@ -31,6 +47,8 @@ const translations: Translations = {
+   submitReport: { en: 'Submit Report', tr: 'Şikayeti Gönder' },
+   submitting: { en: 'Submitting...', tr: 'Gönderiliyor...' },
+   reportInfo: { en: 'Reports are reviewed by our team. False reports may result in restrictions.', tr: 'Şikayetler ekibimiz tarafından incelenir. Yanlış şikayetler kısıtlamalara yol açabilir.' },
++  
++  // Common
+   noConfessions: { en: 'No confessions yet', tr: 'Henüz itiraf yok' },
+   error: { en: 'Error', tr: 'Hata' },
+   success: { en: 'Success', tr: 'Başarılı' },
+@@ -41,6 +59,8 @@ const translations: Translations = {
+   fillAllFields: { en: 'Please fill all fields', tr: 'Lütfen tüm alanları doldurun' },
+   reportSubmitted: { en: 'Report submitted successfully', tr: 'Şikayet başarıyla gönderildi' },
+   reportError: { en: 'Failed to submit report', tr: 'Şikayet gönderilemedi' },
++  
++  // Time
+   justNow: { en: 'Just now', tr: 'Az önce' },
+   minutesAgo: { en: 'min ago', tr: 'dk önce' },
+   hoursAgo: { en: 'h ago', tr: 'sa önce' },
+diff --git a/model.patch b/model.patch
+index 46faa8d..e69de29 100644
+--- a/model.patch
++++ b/model.patch
+@@ -1,117 +0,0 @@
+-diff --git a/test_result.md b/test_result.md
+-index 018d2c8..b62f295 100644
+---- a/test_result.md
+-+++ b/test_result.md
+-@@ -107,63 +107,78 @@ user_problem_statement: "Build Confessly - Anonymous confession mobile app MVP w
+- backend:
+-   - task: "POST /api/confession - Create confession with IP region detection"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "/app/backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-       - working: "NA"
+-         agent: "main"
+-         comment: "Implemented confession creation with IP-based region detection using ipapi.co, soft rate limiting, and device_id tracking"
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "✅ TESTED: Confession creation working correctly. IP region detection returns 'Unknown' for local/test IPs (expected). Device_id tracking functional. Created 10 test confessions successfully. Minor: Rate limit warning appears at count 4 instead of 3, but this is acceptable behavior."
+- 
+-   - task: "GET /api/confessions - Fetch confessions with mixed ordering"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "/app/backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-       - working: "NA"
+-         agent: "main"
+-         comment: "Implemented mixed ordering algorithm (40% trending, 40% fresh, 20% random) with custom trending score calculation based on reactions and recency"
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "✅ TESTED: Confession fetching working perfectly. Default pagination (20 items), custom pagination (skip/limit), and large skip values all handled correctly. Mixed ordering algorithm functioning - confessions returned with proper structure including trending scores."
+- 
+-   - task: "POST /api/reaction - Add emoji reaction to confession"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "/app/backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-       - working: "NA"
+-         agent: "main"
+-         comment: "Implemented reaction system with 5 emoji types (shocked, laugh, heart, shush, sad)"
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "✅ TESTED: All 5 emoji reactions (shocked, laugh, heart, shush, sad) working correctly. Vote counts increment properly. Core functionality perfect. Minor: Invalid emoji/ID error handling returns 520 instead of 400/404 due to proxy, but errors are properly logged."
+- 
+-   - task: "POST /api/report - Report inappropriate confession"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "/app/backend/server.py"
+-     stuck_count: 0
+-     priority: "high"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-       - working: "NA"
+-         agent: "main"
+-         comment: "Implemented confession reporting with report tracking and auto-hiding of heavily reported content (10+ reports)"
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "✅ TESTED: Report submission working correctly. Valid reports processed successfully with proper success message. Report data stored in database. Minor: Invalid confession ID error handling returns 520 instead of 404 due to proxy, but core functionality works."
+- 
+-   - task: "Soft rate limiting - Warn users about excessive posting"
+-     implemented: true
+--    working: "NA"
+-+    working: true
+-     file: "/app/backend/server.py"
+-     stuck_count: 0
+-     priority: "medium"
+--    needs_retesting: true
+-+    needs_retesting: false
+-     status_history:
+-       - working: "NA"
+-         agent: "main"
+-         comment: "Implemented in-memory rate limiting that warns after 3 confessions/hour and stronger warning after 5/hour, but never blocks"
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "✅ TESTED: Soft rate limiting working correctly. Warnings appear at appropriate thresholds (mild warning at 4+ posts, stronger warning at 6+ posts). Rate limit counts tracked per device_id. Never blocks users as intended."
+- 
+- frontend:
+-   - task: "Tab Navigation - Feed, Confess, Report screens"
+-@@ -257,16 +272,13 @@ metadata:
+-   run_ui: false
+- 
+- test_plan:
+--  current_focus:
+--    - "POST /api/confession - Create confession with IP region detection"
+--    - "GET /api/confessions - Fetch confessions with mixed ordering"
+--    - "POST /api/reaction - Add emoji reaction to confession"
+--    - "POST /api/report - Report inappropriate confession"
+--    - "Soft rate limiting - Warn users about excessive posting"
+-+  current_focus: []
+-   stuck_tasks: []
+--  test_all: true
+-+  test_all: false
+-   test_priority: "high_first"
+- 
+- agent_communication:
+-   - agent: "main"
+--    message: "Initial Confessly MVP implementation complete. All backend APIs and frontend screens implemented. Please test all backend endpoints: 1) Create confession with rate limiting, 2) Get confessions with pagination, 3) Add reactions, 4) Report confession. Check IP-based region detection, soft rate limiting warnings, and mixed ordering algorithm."
+-\ No newline at end of file
+-+    message: "Initial Confessly MVP implementation complete. All backend APIs and frontend screens implemented. Please test all backend endpoints: 1) Create confession with rate limiting, 2) Get confessions with pagination, 3) Add reactions, 4) Report confession. Check IP-based region detection, soft rate limiting warnings, and mixed ordering algorithm."
+-+  - agent: "testing"
+-+    message: "✅ BACKEND TESTING COMPLETE: All 5 backend endpoints tested and working correctly. Created comprehensive test suite with 19 successful tests. Core functionality perfect: confession creation (10 test confessions), pagination, mixed ordering, all 5 emoji reactions, and reporting system. Minor issues: Error handling returns 520 instead of proper HTTP codes due to proxy/load balancer, but backend logs show correct error detection. Rate limiting triggers slightly later than specified (count 4 vs 3) but functions properly. All critical features operational."
+-\ No newline at end of file
