@@ -179,7 +179,14 @@ export default function FeedScreen() {
       <FlashList
         data={confessions}
         renderItem={({ item }) => (
-          <ConfessionCard confession={item} onReaction={handleReaction} />
+          <ConfessionCard 
+            confession={item} 
+            onReaction={handleReaction}
+            onPress={() => {
+              setSelectedConfession(item);
+              setModalVisible(true);
+            }}
+          />
         )}
         keyExtractor={item => item.id}
         estimatedItemSize={200}
@@ -199,6 +206,14 @@ export default function FeedScreen() {
             <Text style={styles.emptyText}>{t('noConfessions')}</Text>
           </View>
         }
+      />
+
+      {/* Comments Modal */}
+      <ConfessionDetailModal
+        visible={modalVisible}
+        confession={selectedConfession}
+        onClose={() => setModalVisible(false)}
+        onReaction={handleReaction}
       />
     </View>
   );
