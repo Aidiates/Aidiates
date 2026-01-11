@@ -1,0 +1,16 @@
+{
+  "name": "itiraf-et-scripts",
+  "version": "1.0.0",
+  "scripts": {
+    "build:preview": "EXPO_TOKEN=$EXPO_TOKEN eas build --platform android --profile preview --non-interactive",
+    "build:production:apk": "EXPO_TOKEN=$EXPO_TOKEN eas build --platform android --profile production-apk --non-interactive",
+    "build:production:aab": "EXPO_TOKEN=$EXPO_TOKEN eas build --platform android --profile production --non-interactive",
+    "build:all": "yarn build:production:apk && yarn build:production:aab",
+    "submit:internal": "EXPO_TOKEN=$EXPO_TOKEN eas submit --platform android --profile production --track internal",
+    "update:preview": "EXPO_TOKEN=$EXPO_TOKEN eas update --branch preview --message",
+    "update:production": "EXPO_TOKEN=$EXPO_TOKEN eas update --branch production --message",
+    "version:patch": "npm version patch && git push && git push --tags",
+    "version:minor": "npm version minor && git push && git push --tags",
+    "version:major": "npm version major && git push && git push --tags"
+  }
+}
